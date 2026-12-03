@@ -33,6 +33,17 @@ resource "databricks_group_member" "aria_admins" {
   member_id = each.value.id
 }
 
+data "databricks_service_principal" "ado_pipeline" {
+  provider       = databricks.account
+  application_id = data.azurerm_client_config.current.client_id
+}
+
+resource "databricks_group_member" "ado_pipeline_sp" {
+  provider  = databricks.account
+  group_id  = databricks_group.aria_admins.id
+  member_id = data.databricks_service_principal.ado_pipeline.id
+}
+
 # Access connector
 resource "azurerm_databricks_access_connector" "ext_access_connector" {
   for_each = var.landing_zones
