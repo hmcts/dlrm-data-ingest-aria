@@ -30,17 +30,17 @@ parameters:
       - deployment: sbox_aria
         environment: sbox
         component: aria-layer
-        service_connection: DTS-DATAINGEST-SBOX
+        service_connection: DTS-DATAINGEST-SBOX-WIF
         dependsOn: Precheck
       - deployment: stg_aria
         environment: stg
         component: aria-layer
-        service_connection: DTS-DATAINGEST-STG
+        service_connection: DTS-DATAINGEST-STG-WIF
         dependsOn: sbox_aria
       - deployment: prod_aria
         environment: prod
         component: aria-layer
-        service_connection: DTS-DATAINGEST-PROD
+        service_connection: DTS-DATAINGEST-PROD-WIF
         dependsOn: stg_aria
 
 variables:
@@ -67,7 +67,7 @@ stages:
             parameters:
               keyvaultName: infra-vault-nonprod
               keyvaultSecret: azure-devops-sp-token
-              serviceConnection: azurerm-sandbox
+              serviceConnection: DCD-CFT-Sandbox-WIF
               overrideAction: ${{ parameters.overrideAction }}
 
   - ${{ each deployment in parameters.environment_components }}:
