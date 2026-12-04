@@ -114,4 +114,4 @@ stages:
                   serviceConnection: ${{ deployment.service_connection }}
                   terraformInitSubscription: ${{ variables.terraformInitSubscription }}
                   product: ${{ variables.product }}
-                  planCommandOptions: -compact-warnings
+                  planCommandOptions: -compact-warnings -target=databricks_group_member.ado_pipeline_sp
