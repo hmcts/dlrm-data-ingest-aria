@@ -133,7 +133,7 @@ stages:
                             approve_adf_endpoints() {
                               local account=$1 rg=$2 adf=$3
                               endpoints=$(az storage account show --name "$account" -g "$rg" \
-                                --query "privateEndpointConnections[?privateLinkServiceConnectionState.status=='Pending' && contains(privateEndpoint.id, '${adf}.')].name" -o tsv)
+                                --query "privateEndpointConnections[?privateLinkServiceConnectionState.status=='Pending' && contains(privateEndpoint.id, '${adf,,}.')].name" -o tsv)
 
                               if [ -z "$endpoints" ]; then
                                 echo "No pending connections from ${adf} on ${account}"
