@@ -2,6 +2,7 @@ provider "databricks" {
   alias      = "account"
   host       = "https://accounts.azuredatabricks.net"
   account_id = var.databricks_account_id
+  auth_type  = "azure-cli"
 }
 
 data "databricks_metastore" "this" {
@@ -30,6 +31,17 @@ resource "databricks_group_member" "aria_admins" {
 
   group_id  = databricks_group.aria_admins.id
   member_id = each.value.id
+}
+
+data "databricks_service_principal" "ado_pipeline" {
+  provider       = databricks.account
+  application_id = data.azurerm_client_config.current.client_id
+}
+
+resource "databricks_group_member" "ado_pipeline_sp" {
+  provider  = databricks.account
+  group_id  = databricks_group.aria_admins.id
+  member_id = data.databricks_service_principal.ado_pipeline.id
 }
 
 # Access connector
