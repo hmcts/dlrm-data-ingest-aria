@@ -93,8 +93,19 @@ stages:
             pool:
               name: hmcts-sds-ptl
             timeoutInMinutes: ${{ variables.timeoutInMinutes }}
-
+            variables:
+              AZURE_CONFIG_DIR: $(Agent.TempDirectory)/azcli
             steps:
+              - task: AzureCLI@2
+                displayName: 'Authenticate Azure CLI via WIF'
+                inputs:
+                  azureSubscription: ${{ deployment.service_connection }}
+                  scriptType: 'bash'
+                  scriptLocation: 'inlineScript'
+                  inlineScript: |
+                    mkdir -p "$(Agent.TempDirectory)/azcli"
+                    cp -R "${AZURE_CONFIG_DIR}/." "$(Agent.TempDirectory)/azcli/"
+                    az account show --query "{subscriptionId:id, tenantId:tenantId}" -o table
               - template: steps/terraform.yaml@cnp-azuredevops-libraries
                 parameters:
                   overrideAction: ${{ parameters.overrideAction }}
