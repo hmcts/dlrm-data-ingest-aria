@@ -29,16 +29,19 @@ parameters:
     default:
       - deployment: sbox_aria
         environment: sbox
+        landing_zones: ["00"]
         component: aria-layer
         service_connection: DTS-DATAINGEST-SBOX-WIF
         dependsOn: Precheck
       - deployment: stg_aria
         environment: stg
+        landing_zones: ["00", "01"]
         component: aria-layer
         service_connection: DTS-DATAINGEST-STG-WIF
         dependsOn: sbox_aria
       - deployment: prod_aria
         environment: prod
+        landing_zones: ["00"]
         component: aria-layer
         service_connection: DTS-DATAINGEST-PROD-WIF
         dependsOn: stg_aria
@@ -115,3 +118,34 @@ stages:
                   terraformInitSubscription: ${{ variables.terraformInitSubscription }}
                   product: ${{ variables.product }}
                   planCommandOptions: -compact-warnings
+
+              - ${{ if eq(parameters.overrideAction, 'apply') }}:
+                  - ${{ each lz in deployment.landing_zones }}:
+                      - task: AzureCLI@2
+                        displayName: 'Approve pending private endpoints on external storage (${{ lz }})'
+                        inputs:
+                          azureSubscription: ${{ deployment.service_connection }}
+                          scriptType: 'bash'
+                          scriptLocation: 'inlineScript'
+                          inlineScript: |
+                            set -euo pipefail
+
+                            approve_pending_endpoints() {
+                              local account=$1 rg=$2
+                              endpoints=$(az storage account show --name "$account" -g "$rg" \
+                                --query "privateEndpointConnections[?privateLinkServiceConnectionState.status=='Pending'].name" -o tsv)
+
+                              if [ -z "$endpoints" ]; then
+                                echo "No pending connections on ${account}"
+                                return
+                              fi
+
+                              for endpoint in $endpoints; do
+                                az storage account private-endpoint-connection approve --account-name "$account" -g "$rg" --name "$endpoint" -o none
+                                echo "Approved ${endpoint} on ${account}"
+                              done
+                            }
+
+                            approve_pending_endpoints \
+                              "ingest${{ lz }}external${{ deployment.environment }}" \
+                              "ingest${{ lz }}-main-${{ deployment.environment }}"

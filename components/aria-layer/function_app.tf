@@ -31,10 +31,6 @@ resource "azurerm_storage_account" "xcutting" {
   }
 
   blob_properties {
-    delete_retention_policy {
-      days = 365
-    }
-
     container_delete_retention_policy {
       days = 7
     }
