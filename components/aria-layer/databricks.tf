@@ -254,6 +254,9 @@ resource "databricks_service_principal" "databricks_sp_sbox_00" {
   provider = databricks.sbox-00
 
   display_name = "aria-job-runner"
+
+  workspace_access      = true
+  databricks_sql_access = true
 }
 
 resource "databricks_service_principal" "databricks_sp_stg_00" {
@@ -261,6 +264,9 @@ resource "databricks_service_principal" "databricks_sp_stg_00" {
   provider = databricks.stg-00
 
   display_name = "aria-job-runner"
+
+  workspace_access      = true
+  databricks_sql_access = true
 }
 
 resource "databricks_service_principal" "databricks_sp_stg_01" {
@@ -268,6 +274,9 @@ resource "databricks_service_principal" "databricks_sp_stg_01" {
   provider = databricks.stg-01
 
   display_name = "aria-job-runner"
+
+  workspace_access      = true
+  databricks_sql_access = true
 }
 
 resource "databricks_service_principal" "databricks_sp_prod_00" {
@@ -275,4 +284,134 @@ resource "databricks_service_principal" "databricks_sp_prod_00" {
   provider = databricks.prod-00
 
   display_name = "aria-job-runner"
+
+  workspace_access      = true
+  databricks_sql_access = true
+}
+
+locals {
+  job_runner_sps = merge(
+    var.env == "sbox" ? { "sbox-00" = databricks_service_principal.databricks_sp_sbox_00[0].application_id } : {},
+    var.env == "stg" ? {
+      "stg-00" = databricks_service_principal.databricks_sp_stg_00[0].application_id
+      "stg-01" = databricks_service_principal.databricks_sp_stg_01[0].application_id
+    } : {},
+    var.env == "prod" ? { "prod-00" = databricks_service_principal.databricks_sp_prod_00[0].application_id } : {},
+  )
+}
+
+data "databricks_service_principal" "job_runner" {
+  for_each = local.job_runner_sps
+  provider = databricks.account
+
+  application_id = each.value
+}
+
+resource "databricks_group_member" "job_runner_sp" {
+  for_each = data.databricks_service_principal.job_runner
+  provider = databricks.account
+
+  group_id  = databricks_group.aria_admins.id
+  member_id = each.value.id
+}
+
+resource "databricks_access_control_rule_set" "job_runner_sp" {
+  for_each = data.databricks_service_principal.job_runner
+  provider = databricks.account
+
+  name = "accounts/${var.databricks_account_id}/servicePrincipals/${each.value.application_id}/ruleSets/default"
+
+  grant_rules {
+    principals = [databricks_group.aria_admins.acl_principal_id]
+    role       = "roles/servicePrincipal.user"
+  }
+
+  grant_rules {
+    principals = [data.databricks_service_principal.ado_pipeline.acl_principal_id]
+    role       = "roles/servicePrincipal.manager"
+  }
+}
+
+resource "databricks_permissions" "job_runner_pool_sbox00" {
+  count    = var.env == "sbox" ? 1 : 0
+  provider = databricks.sbox-00
+
+  instance_pool_id = databricks_instance_pool.config_file_sbox00[0].id
+
+  access_control {
+    service_principal_name = databricks_service_principal.databricks_sp_sbox_00[0].application_id
+    permission_level       = "CAN_ATTACH_TO"
+  }
+}
+
+resource "databricks_permissions" "job_runner_pool_stg00" {
+  count    = var.env == "stg" ? 1 : 0
+  provider = databricks.stg-00
+
+  instance_pool_id = databricks_instance_pool.config_file_stg00[0].id
+
+  access_control {
+    service_principal_name = databricks_service_principal.databricks_sp_stg_00[0].application_id
+    permission_level       = "CAN_ATTACH_TO"
+  }
+}
+
+resource "databricks_permissions" "job_runner_pool_stg01" {
+  count    = var.env == "stg" ? 1 : 0
+  provider = databricks.stg-01
+
+  instance_pool_id = databricks_instance_pool.config_file_stg01[0].id
+
+  access_control {
+    service_principal_name = databricks_service_principal.databricks_sp_stg_01[0].application_id
+    permission_level       = "CAN_ATTACH_TO"
+  }
+}
+
+resource "databricks_permissions" "job_runner_pool_prod00" {
+  count    = var.env == "prod" ? 1 : 0
+  provider = databricks.prod-00
+
+  instance_pool_id = databricks_instance_pool.config_file_prod00[0].id
+
+  access_control {
+    service_principal_name = databricks_service_principal.databricks_sp_prod_00[0].application_id
+    permission_level       = "CAN_ATTACH_TO"
+  }
+}
+
+resource "databricks_secret_acl" "job_runner_sbox00" {
+  count    = var.env == "sbox" ? 1 : 0
+  provider = databricks.sbox-00
+
+  scope      = databricks_secret_scope.kv-scope-sbox00[0].name
+  principal  = databricks_service_principal.databricks_sp_sbox_00[0].application_id
+  permission = "READ"
+}
+
+resource "databricks_secret_acl" "job_runner_stg00" {
+  count    = var.env == "stg" ? 1 : 0
+  provider = databricks.stg-00
+
+  scope      = databricks_secret_scope.kv-scope-stg00[0].name
+  principal  = databricks_service_principal.databricks_sp_stg_00[0].application_id
+  permission = "READ"
+}
+
+resource "databricks_secret_acl" "job_runner_stg01" {
+  count    = var.env == "stg" ? 1 : 0
+  provider = databricks.stg-01
+
+  scope      = databricks_secret_scope.kv-scope-stg01[0].name
+  principal  = databricks_service_principal.databricks_sp_stg_01[0].application_id
+  permission = "READ"
+}
+
+resource "databricks_secret_acl" "job_runner_prod00" {
+  count    = var.env == "prod" ? 1 : 0
+  provider = databricks.prod-00
+
+  scope      = databricks_secret_scope.kv-scope-prod00[0].name
+  principal  = databricks_service_principal.databricks_sp_prod_00[0].application_id
+  permission = "READ"
 }
