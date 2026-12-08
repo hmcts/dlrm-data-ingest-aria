@@ -122,7 +122,7 @@ stages:
               - ${{ if eq(parameters.overrideAction, 'apply') }}:
                   - ${{ each lz in deployment.landing_zones }}:
                       - task: AzureCLI@2
-                        displayName: 'Approve ADF managed private endpoints to external storage (${{ lz }})'
+                        displayName: 'Approve pending private endpoints on external storage (${{ lz }})'
                         inputs:
                           azureSubscription: ${{ deployment.service_connection }}
                           scriptType: 'bash'
@@ -130,13 +130,13 @@ stages:
                           inlineScript: |
                             set -euo pipefail
 
-                            approve_adf_endpoints() {
-                              local account=$1 rg=$2 adf=$3
+                            approve_pending_endpoints() {
+                              local account=$1 rg=$2
                               endpoints=$(az storage account show --name "$account" -g "$rg" \
-                                --query "privateEndpointConnections[?privateLinkServiceConnectionState.status=='Pending' && contains(privateEndpoint.id, '${adf,,}.')].name" -o tsv)
+                                --query "privateEndpointConnections[?privateLinkServiceConnectionState.status=='Pending'].name" -o tsv)
 
                               if [ -z "$endpoints" ]; then
-                                echo "No pending connections from ${adf} on ${account}"
+                                echo "No pending connections on ${account}"
                                 return
                               fi
 
@@ -146,7 +146,6 @@ stages:
                               done
                             }
 
-                            approve_adf_endpoints \
+                            approve_pending_endpoints \
                               "ingest${{ lz }}external${{ deployment.environment }}" \
-                              "ingest${{ lz }}-main-${{ deployment.environment }}" \
-                              "ingest${{ lz }}-integration-dataFactory001-${{ deployment.environment }}"
+                              "ingest${{ lz }}-main-${{ deployment.environment }}"
