@@ -379,3 +379,39 @@ resource "databricks_permissions" "job_runner_pool_prod00" {
     permission_level       = "CAN_ATTACH_TO"
   }
 }
+
+resource "databricks_secret_acl" "job_runner_sbox00" {
+  count    = var.env == "sbox" ? 1 : 0
+  provider = databricks.sbox-00
+
+  scope      = databricks_secret_scope.kv-scope-sbox00[0].name
+  principal  = databricks_service_principal.databricks_sp_sbox_00[0].application_id
+  permission = "READ"
+}
+
+resource "databricks_secret_acl" "job_runner_stg00" {
+  count    = var.env == "stg" ? 1 : 0
+  provider = databricks.stg-00
+
+  scope      = databricks_secret_scope.kv-scope-stg00[0].name
+  principal  = databricks_service_principal.databricks_sp_stg_00[0].application_id
+  permission = "READ"
+}
+
+resource "databricks_secret_acl" "job_runner_stg01" {
+  count    = var.env == "stg" ? 1 : 0
+  provider = databricks.stg-01
+
+  scope      = databricks_secret_scope.kv-scope-stg01[0].name
+  principal  = databricks_service_principal.databricks_sp_stg_01[0].application_id
+  permission = "READ"
+}
+
+resource "databricks_secret_acl" "job_runner_prod00" {
+  count    = var.env == "prod" ? 1 : 0
+  provider = databricks.prod-00
+
+  scope      = databricks_secret_scope.kv-scope-prod00[0].name
+  principal  = databricks_service_principal.databricks_sp_prod_00[0].application_id
+  permission = "READ"
+}
