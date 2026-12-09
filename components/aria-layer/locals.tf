@@ -45,6 +45,11 @@ locals {
     ]
   ])
 
+  function_apps_by_key = {
+    for app in local.flattened_function_apps :
+    "${app.lz_key}-${app.base_name}" => app
+  }
+
   schema_names = toset([
     "aria_bails",
     "aria_s_bails",
